@@ -363,6 +363,48 @@
               ]
             },
             {
+              "id": "urn:gdst:example.org:product:class:solution.broodstock",
+              "attributes": [
+                {
+                  "id": "urn:gdst:kde#productClassification",
+                  "attribute": {
+                    "type": "gdst",
+                    "value": "seafood"
+                  }
+                },
+                {
+                  "id": "urn:gdst:kde#productClassification",
+                  "attribute": {
+                    "type": "gdst",
+                    "value": "farmed"
+                  }
+                },
+                {
+                  "id": "urn:gdst:kde#productClassification",
+                  "attribute": {
+                    "type": "gdst",
+                    "value": "live"
+                  }
+                },
+                {
+                  "id": "urn:epcglobal:cbv:mda#descriptionShort",
+                  "attribute": "Tuna Broodstock"
+                },
+                {
+                  "id": "urn:epcglobal:cbv:mda#tradeItemConditionCode",
+                  "attribute": "OTH"
+                },
+                {
+                  "id": "urn:epcglobal:cbv:mda#speciesForFisheryStatisticsPurposesName",
+                  "attribute": "Thunnus albacares"
+                },
+                {
+                  "id": "urn:epcglobal:cbv:mda#speciesForFisheryStatisticsPurposesCode",
+                  "attribute": "YFT"
+                }
+              ]
+            },
+            {
               "id": "urn:gdst:example.org:product:class:solution.fryling",
               "attributes": [
                 {
@@ -1171,9 +1213,9 @@
       },
       {
         "type": "ObjectEvent",
-        "eventTime": "2026-04-23T01:44:36.6820658+00:00",
+        "eventTime": "2026-04-23T01:14:36.6820658+00:00",
         "eventTimeZoneOffset": "+00:00",
-        "eventID": "urn:uuid:575b4a0b-a00a-4523-b1c7-ac2815b083d7",
+        "eventID": "urn:uuid:d1160bf2-8410-402f-97bb-97d50ba93097",
         "epcList": [],
         "action": "ADD",
         "bizStep": "commissioning",
@@ -1186,11 +1228,62 @@
         },
         "quantityList": [
           {
+            "epcClass": "urn:gdst:example.org:product:lot:class:solution.broodstock.lot1",
+            "quantity": 50.0,
+            "uom": "KGM"
+          }
+        ],
+        "ilmd": {
+          "cbvmda:certificationList": {
+            "certification": [
+              {
+                "gdst:certificationType": "urn:gdst:certType:harvestCoC",
+                "certificationAgency": "CoC Agency",
+                "certificationStandard": "Generic Chain of Custody Standard",
+                "certificationValue": "abc123",
+                "certificationIdentification": "COC-0001"
+              },
+              {
+                "gdst:certificationType": "urn:gdst:certType:humanPolicy",
+                "certificationAgency": "Human Policy Agency",
+                "certificationStandard": "Human Welfare Policy Standard",
+                "certificationValue": "pqr678",
+                "certificationIdentification": "HUMN-0006"
+              }
+            ]
+          }
+        },
+        "gdst:productOwner": "urn:gdst:example.org:party:solution.hatchery",
+        "gdst:humanWelfarePolicy": "3p",
+        "cbvmda:informationProvider": "urn:gdst:example.org:party:solution.hatchery"
+      },
+      {
+        "type": "TransformationEvent",
+        "eventTime": "2026-04-23T01:44:36.6820658+00:00",
+        "eventTimeZoneOffset": "+00:00",
+        "eventID": "urn:uuid:41c7c5a8-f276-4914-9b43-64ca76bf7e08",
+        "inputQuantityList": [
+          {
+            "epcClass": "urn:gdst:example.org:product:lot:class:solution.broodstock.lot1",
+            "quantity": 50.0,
+            "uom": "KGM"
+          }
+        ],
+        "outputQuantityList": [
+          {
             "epcClass": "urn:gdst:example.org:product:lot:class:solution.fryling.lot1",
             "quantity": 1000.0,
             "uom": "KGM"
           }
         ],
+        "bizStep": "commissioning",
+        "disposition": "active",
+        "readPoint": {
+          "id": "geo:37.7749,-122.4194"
+        },
+        "bizLocation": {
+          "id": "urn:gdst:example.org:location:loc:solution.hatchery"
+        },
         "ilmd": {
           "gdst:broodstockSource": "domestic",
           "cbvmda:productionMethodForFishAndSeafoodCode": "AQUACULTURE",
