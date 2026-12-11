@@ -335,5 +335,38 @@ namespace TraceabilityDriver.Tests
             Assert.That(target.Name, Is.Null);
             Assert.That(target.LocationClassification, Is.Empty);
         }
+
+
+        /// <summary>
+        /// GDST 2.0 master data does not carry the owning party or the information provider, so the merge
+        /// must not revive them from a source element that still has them.
+        /// </summary>
+        [Test]
+        public void Merge_DeprecatedPartyProperties_AreNotCopied()
+        {
+            // Arrange
+            PGLN party = new PGLN(TestPgln);
+            GDSTLocation locationTarget = new GDSTLocation { GLN = new GLN(TestGln) };
+            GDSTTradeItem tradeItemTarget = new GDSTTradeItem { GTIN = new GTIN(TestGtin) };
+            TradingParty tradingPartyTarget = new TradingParty { PGLN = party };
+#pragma warning disable CS0618 // The properties stay in the SDK for GDST 1.x documents; the driver must not propagate them.
+            GDSTLocation locationSource = new GDSTLocation { GLN = new GLN(TestGln), OwningParty = party, InformationProvider = party };
+            GDSTTradeItem tradeItemSource = new GDSTTradeItem { GTIN = new GTIN(TestGtin), OwningParty = party, InformationProvider = party };
+            TradingParty tradingPartySource = new TradingParty { PGLN = party, OwningParty = party, InformationProvider = party };
+
+            // Act
+            locationTarget.Merge(locationSource);
+            tradeItemTarget.Merge(tradeItemSource);
+            tradingPartyTarget.Merge(tradingPartySource);
+
+            // Assert
+            Assert.That(locationTarget.OwningParty, Is.Null);
+            Assert.That(locationTarget.InformationProvider, Is.Null);
+            Assert.That(tradeItemTarget.OwningParty, Is.Null);
+            Assert.That(tradeItemTarget.InformationProvider, Is.Null);
+            Assert.That(tradingPartyTarget.OwningParty, Is.Null);
+            Assert.That(tradingPartyTarget.InformationProvider, Is.Null);
+#pragma warning restore CS0618
+        }
     }
 }

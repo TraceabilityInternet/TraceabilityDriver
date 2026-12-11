@@ -9,6 +9,9 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Moq;
 using OpenTraceability.Mappers;
+using OpenTraceability.GDST;
+using OpenTraceability.GDST.Events;
+using OpenTraceability.Interfaces;
 using OpenTraceability.Models.Events;
 using OpenTraceability.Models.Identifiers;
 using OpenTraceability.Queries;
@@ -106,12 +109,22 @@ namespace TraceabilityDriver.Tests
             EPCISDocument actual = await TracebackAsync(_queryHost);
 
             // Assert: the traceback produced the complete chain.
-            Assert.That(actual.Events, Has.Count.EqualTo(24), "The traceback should recover all 24 events of the golden document.");
+            Assert.That(actual.Events, Has.Count.EqualTo(25), "The traceback should recover all 25 events of the golden document.");
 
             // Assert: the traceback result is equivalent to the golden document.
             EPCISDocument expected = LoadGoldenDocument();
             List<string> diffs = FullDataComparer.CompareDocuments(expected, actual);
             Assert.That(diffs, Is.Empty, $"The traceback result differs from FullData.json in {diffs.Count} place(s):\n" + string.Join("\n", diffs));
+
+            // Assert: the recovered immature harvest is a transformation of broodstock, as GDST 2.0 requires.
+            List<IEvent> immatureHarvests = actual.Events
+                .Where(e => GDSTEventProfileResolver.Resolve(e, actual) == GDSTEventProfile.ImmatureHarvest)
+                .ToList();
+            Assert.That(immatureHarvests, Has.Count.EqualTo(1), "Exactly one recovered event must resolve to ImmatureHarvest.");
+            Assert.That(immatureHarvests[0], Is.InstanceOf<GDSTTransformationEvent>());
+            Assert.That(((GDSTTransformationEvent)immatureHarvests[0]).Products,
+                Has.Exactly(1).Matches<EventProduct>(p => p.Type == EventProductType.Input && p.EPC.ToString().Contains(".broodstock.")),
+                "the immature harvest must consume the broodstock lot");
         }
 
         private static bool ShouldSkip()
