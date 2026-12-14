@@ -44,6 +44,7 @@ namespace TraceabilityDriver.Tests.Services
 
         private IServiceProvider _services = null!;
         private TestLoggerProvider _loggerProvider = null!;
+        private MscProfileScope? _mscScope;
         private bool _skipTests;
 
         [OneTimeSetUp]
@@ -59,9 +60,10 @@ namespace TraceabilityDriver.Tests.Services
             }
 
             // Register the MSC profiles instead of the GDST ones: this is the EnableMSC=true
-            // configuration. Registration is global, and every other fixture re-registers its own in
-            // its setup, so this only affects this fixture.
-            OpenTraceability.MSC.Setup.Initialize();
+            // configuration. Registration is global and happens once per process in the SDK, so the
+            // fixture switches to the MSC profiles through a scope and switches back to the GDST ones
+            // when it ends (OneTimeTearDown).
+            _mscScope = MscProfileScope.Enter();
 
             SetupSourceDatabase();
 
@@ -78,6 +80,13 @@ namespace TraceabilityDriver.Tests.Services
 
             ISynchronizeService syncService = _services.GetRequiredService<ISynchronizeService>();
             await syncService.SynchronizeAsync(TestContext.CurrentContext.CancellationToken);
+        }
+
+        [OneTimeTearDown]
+        public void OneTimeTearDown()
+        {
+            // Null when the fixture was skipped before entering the scope.
+            _mscScope?.Dispose();
         }
 
         /// <summary>
