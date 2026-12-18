@@ -28,6 +28,7 @@ namespace TraceabilityDriver.Tests.Services
         private const string VehicleId = "urn:gdst:example.org:location:loc:msctest.truck1";
 
         private IDatabaseService _dbService = null!;
+        private MscProfileScope? _mscScope;
         private bool _skipTests;
 
         [OneTimeSetUp]
@@ -42,13 +43,14 @@ namespace TraceabilityDriver.Tests.Services
                 return;
             }
 
-            // Register the MSC profiles instead of the GDST ones. Registration is global, and every
-            // other fixture re-registers its own in its setup, so this only affects this fixture.
-            /// The control matters: with the GDST profiles registered instead, reading the same stored event
-            /// throws "The KDE has a namespace prefix, but there is no such namespace in the dictionary. gdst"
-            /// the cache row becomes unreadable. So EnableMSC is not a feature toggle that can be flipped after
-            /// a sync; it is bound to the data already in the cache.
-            OpenTraceability.MSC.Setup.Initialize();
+            // Register the MSC profiles instead of the GDST ones: this is the EnableMSC=true configuration.
+            // Registration is global and happens once per process in the SDK, so the fixture switches to the
+            // MSC profiles through a scope and switches back to the GDST ones when it ends (OneTimeTearDown).
+            // The control matters: with the GDST profiles registered instead, reading the same stored event
+            // throws "The KDE has a namespace prefix, but there is no such namespace in the dictionary. gdst"
+            // and the cache row becomes unreadable. So EnableMSC is not a feature toggle that can be flipped
+            // after a sync; it is bound to the data already in the cache.
+            _mscScope = MscProfileScope.Enter();
 
             IConfiguration configuration = new ConfigurationBuilder()
                 .SetBasePath(Directory.GetCurrentDirectory())
@@ -70,6 +72,14 @@ namespace TraceabilityDriver.Tests.Services
             await _dbService.ClearDatabaseAsync();
             await _dbService.InitializeDatabase();
             await _dbService.StoreEventsAsync(new List<IEvent> { BuildShippingEvent() }, DeploymentVersion);
+        }
+
+
+        [OneTimeTearDown]
+        public void OneTimeTearDown()
+        {
+            // Null when the fixture was skipped before entering the scope.
+            _mscScope?.Dispose();
         }
 
         /// <summary>
