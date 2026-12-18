@@ -1,15 +1,16 @@
-using Moq;
 using Microsoft.Extensions.Logging;
+using Moq;
+using Newtonsoft.Json.Linq;
 using OpenTraceability.GDST.Events;
 using OpenTraceability.GDST.MasterData;
+using OpenTraceability.Mappers;
 using OpenTraceability.Models.Events;
 using OpenTraceability.Models.Events.KDEs;
 using OpenTraceability.Models.MasterData;
+using OpenTraceability.MSC.Events;
+using OpenTraceability.Utility;
 using TraceabilityDriver.Models.Mapping;
 using TraceabilityDriver.Services;
-using OpenTraceability.Utility;
-using OpenTraceability.MSC.Events;
-using OpenTraceability.Mappers;
 
 namespace TraceabilityDriver.Tests.Services.Mapping
 {
@@ -388,6 +389,124 @@ namespace TraceabilityDriver.Tests.Services.Mapping
             var tradeItem = doc.MasterData[0] as GDSTTradeItem;
             Assert.That(tradeItem, Is.Not.Null);
             Assert.That(tradeItem.ProductClassification, Is.Empty);
+        }
+
+        /// <summary>
+        /// GDST 2.0 master data does not carry the owning party or the information provider; the owner
+        /// only generates the location's GLN.
+        /// </summary>
+        [Test]
+        public void SetEventLocation_WithOwnerId_LeavesMasterDataPartiesUnset()
+        {
+            // Arrange
+            var location = new CommonLocation
+            {
+                LocationId = "loc1",
+                Name = "Test Location",
+                OwnerId = "owner1",
+                Country = Countries.FromAbbreviation("US"),
+                LocationClassification = "vessel"
+            };
+            var evt = new GDSTCommissionEvent();
+            var doc = new EPCISDocument();
+
+            // Act
+            _service.SetEventLocation(evt, location, doc);
+
+            // Assert
+            var locMasterData = doc.MasterData[0] as GDSTLocation;
+            Assert.That(locMasterData, Is.Not.Null);
+            Assert.That(evt.Location!.GLN!.ToString(), Does.EndWith("owner1.loc1"), "the owner still generates the GLN");
+#pragma warning disable CS0618 // The properties stay in the SDK for GDST 1.x documents; the driver must leave them unset.
+            Assert.That(locMasterData.OwningParty, Is.Null);
+            Assert.That(locMasterData.InformationProvider, Is.Null);
+#pragma warning restore CS0618
+        }
+
+        /// <summary>
+        /// GDST 2.0 master data does not carry the owning party or the information provider; the owner
+        /// only generates the product's GTIN.
+        /// </summary>
+        [Test]
+        public void SetProductMasterData_WithOwnerId_LeavesMasterDataPartiesUnset()
+        {
+            // Arrange
+            var productDef = new CommonProductDefinition
+            {
+                ProductDefinitionId = "fryling",
+                OwnerId = "owner1",
+                ShortDescription = "Tuna Fryling",
+                ProductClassification = "seafood, developing"
+            };
+            var doc = new EPCISDocument();
+
+            // Act
+            var result = _service.SetProductMasterData(productDef, doc);
+
+            // Assert
+            Assert.That(result!.ToString(), Does.EndWith("owner1.fryling"), "the owner still generates the GTIN");
+            var tradeItem = doc.MasterData[0] as GDSTTradeItem;
+            Assert.That(tradeItem, Is.Not.Null);
+#pragma warning disable CS0618 // The properties stay in the SDK for GDST 1.x documents; the driver must leave them unset.
+            Assert.That(tradeItem.OwningParty, Is.Null);
+            Assert.That(tradeItem.InformationProvider, Is.Null);
+#pragma warning restore CS0618
+        }
+
+        /// <summary>
+        /// A trading party is its own identity; GDST 2.0 does not repeat it as the information provider of
+        /// the master data element.
+        /// </summary>
+        [Test]
+        public void SetPartyMasterData_WithValidParty_LeavesInformationProviderUnset()
+        {
+            // Arrange
+            var party = new CommonParty { OwnerId = "owner1", Name = "Test Party" };
+            var doc = new EPCISDocument();
+
+            // Act
+            var result = _service.SetPartyMasterData(party, doc);
+
+            // Assert
+            Assert.That(result, Is.Not.Null);
+            var tradingParty = doc.MasterData[0] as TradingParty;
+            Assert.That(tradingParty, Is.Not.Null);
+#pragma warning disable CS0618 // The property stays in the SDK for GDST 1.x documents; the driver must leave it unset.
+            Assert.That(tradingParty.InformationProvider, Is.Null);
+#pragma warning restore CS0618
+        }
+
+        /// <summary>
+        /// GDST 2.0 moved the owning party and the information provider from the master data to the event
+        /// KDEs, so the served JSON carries them on the events only.
+        /// </summary>
+        [Test]
+        public async Task ConvertEventsAsync_MasterData_HasNoOwningPartyOrInformationProvider()
+        {
+            // Arrange
+            var events = new List<CommonEvent>
+            {
+                CreateValidCommissioningEvent("event1"),
+                CreateValidShippingEvent("event2", "shippingevent"),
+                CreateValidTransformationEvent("event3")
+            };
+
+            // Act
+            EPCISDocument result = await _service.ConvertEventsAsync(events);
+            JObject json = JObject.Parse(OpenTraceabilityMappers.EPCISDocument.JSON.Map(result));
+
+            // Assert
+            List<string> partyAttributes = json.SelectTokens("$.epcisHeader.epcisMasterData.vocabularyList[*].vocabularyElementList[*]")
+                .Select(e => (JObject)e)
+                .SelectMany(e => (e["attributes"] as JArray ?? new JArray()).Select(a => $"{e["id"]} {a["id"]}"))
+                .Where(s => s.EndsWith("urn:epcglobal:cbv:owning_party") || s.EndsWith("urn:epcglobal:cbv:mda#informationProvider"))
+                .ToList();
+            Assert.That(partyAttributes, Is.Empty, "GDST 2.0 master data must not carry owning_party or informationProvider");
+
+            List<JToken> eventsWithoutProvider = json.SelectTokens("$.epcisBody.eventList[*]")
+                .Where(e => e["cbvmda:informationProvider"] == null)
+                .ToList();
+            Assert.That(eventsWithoutProvider, Is.Empty, "the event KDE cbvmda:informationProvider must stay");
         }
 
         [Test]

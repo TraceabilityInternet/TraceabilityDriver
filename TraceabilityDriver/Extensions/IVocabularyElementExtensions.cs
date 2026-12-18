@@ -48,16 +48,6 @@ namespace TraceabilityDriver.Extensions
         /// </summary>
         private static void MergeLocation(GDSTLocation target, GDSTLocation source)
         {
-            if (target.OwningParty == null && source.OwningParty != null)
-            {
-                target.OwningParty = source.OwningParty;
-            }
-
-            if (target.InformationProvider == null && source.InformationProvider != null)
-            {
-                target.InformationProvider = source.InformationProvider;
-            }
-
             if (string.IsNullOrEmpty(target.Contact) && !string.IsNullOrEmpty(source.Contact))
             {
                 target.Contact = source.Contact;
@@ -162,16 +152,6 @@ namespace TraceabilityDriver.Extensions
                 target.TradeItemConditionCode = source.TradeItemConditionCode;
             }
 
-            if (target.OwningParty == null && source.OwningParty != null)
-            {
-                target.OwningParty = source.OwningParty;
-            }
-
-            if (target.InformationProvider == null && source.InformationProvider != null)
-            {
-                target.InformationProvider = source.InformationProvider;
-            }
-
             if (target.ShortDescription == null)
             {
                 target.ShortDescription = source.ShortDescription;
@@ -207,16 +187,6 @@ namespace TraceabilityDriver.Extensions
         /// </summary>
         private static void MergeTradingParty(TradingParty target, TradingParty source)
         {
-            if (target.OwningParty == null && source.OwningParty != null)
-            {
-                target.OwningParty = source.OwningParty;
-            }
-
-            if (target.InformationProvider == null && source.InformationProvider != null)
-            {
-                target.InformationProvider = source.InformationProvider;
-            }
-
             if (string.IsNullOrEmpty(target.IFTP) && !string.IsNullOrEmpty(source.IFTP))
             {
                 target.IFTP = source.IFTP;

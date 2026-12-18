@@ -119,7 +119,8 @@ CREATE TABLE fulldata.TransformationEvent (
     CountryOfOrigin             nchar(2) NULL,
     ProteinSource               nvarchar(40) NULL,
     AquacultureMethod           nvarchar(40) NULL,
-    ProductionMethod            nvarchar(40) NULL
+    ProductionMethod            nvarchar(40) NULL,
+    BroodstockSource            nvarchar(40) NULL
 );
 
 CREATE TABLE fulldata.TransformationProduct (

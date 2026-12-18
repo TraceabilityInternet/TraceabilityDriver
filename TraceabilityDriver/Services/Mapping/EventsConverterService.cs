@@ -859,7 +859,6 @@ public class EventsConverterService : IEventsConverterService
         {
             TradingParty tradingParty = new TradingParty();
             tradingParty.PGLN = party.GetPGLN();
-            tradingParty.InformationProvider = tradingParty.PGLN;
             tradingParty.Name = new List<OpenTraceability.Models.Common.LanguageString>();
             tradingParty.Name.Add(new OpenTraceability.Models.Common.LanguageString() { Language = "en-US", Value = party.Name });
 
@@ -895,8 +894,7 @@ public class EventsConverterService : IEventsConverterService
             loc.Address = new OpenTraceability.Models.MasterData.Address();
             if (location.OwnerId != null)
             {
-                loc.OwningParty = location.GeneratePGLN(location.OwnerId);
-                loc.InformationProvider = loc.OwningParty;
+                // GDST 2.0 carries the owner on the event (productOwner, informationProvider), not on the master data.
             }
             if (location.Country != null)
             {
@@ -976,12 +974,6 @@ public class EventsConverterService : IEventsConverterService
         if (!string.IsNullOrWhiteSpace(productDef.SpeciesCode))
         {
             tradeItem.FisherySpeciesCode = new List<string>() { productDef.SpeciesCode };
-        }
-
-        if (productDef.OwnerId != null)
-        {
-            tradeItem.OwningParty = productDef.GeneratePGLN(productDef.OwnerId);
-            tradeItem.InformationProvider = tradeItem.OwningParty;
         }
 
         // Product Classification
